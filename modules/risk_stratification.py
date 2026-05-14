@@ -82,29 +82,29 @@ def compute_risk_scores(
 
         if pid in active["diabetes"]:
             score += 2
-            factors.append("diabetes")
+            factors.append("Diabetes")
         if pid in active["hypertension"]:
             score += 1
-            factors.append("hypertension")
+            factors.append("Hypertension")
         if pid in active["copd"] or pid in active["heart_failure"]:
             score += 2
             if pid in active["copd"]:
                 factors.append("COPD")
             if pid in active["heart_failure"]:
-                factors.append("heart failure")
+                factors.append("Heart Failure")
         if pid in active["ckd"]:
             score += 2
             factors.append("CKD")
         if pid in active["chd"]:
             score += 2
-            factors.append("coronary heart disease")
+            factors.append("Coronary Heart Disease")
 
         n_chronic = int(chronic_count.get(pid, 0))
         if n_chronic >= 3:
             score += 2
             factors.append(f"{n_chronic} active chronic conditions")
 
-        if int(enc_counts.get(pid, 0)) >= 5:
+        if int(enc_counts.get(pid, 0) or 0) >= 5:
             score += 1
             factors.append("5+ encounters in 12 months")
 
@@ -118,7 +118,7 @@ def compute_risk_scores(
 
         rows.append({
             "Patient ID": pid,
-            "Age": int(age) if age > 0 else None,
+            "Age": int(age) if pd.notna(pt.get("AGE")) else None,
             "Gender": pt.get("GENDER", ""),
             "Score": score,
             "Tier": tier,

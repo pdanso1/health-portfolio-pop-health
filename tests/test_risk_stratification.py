@@ -72,7 +72,7 @@ def test_contributing_factors_mention_diabetes():
     conds = pd.DataFrame([_active_cond("p5", 44054006)])
     df = compute_risk_scores(pts, conds, _EMPTY_ENC, _EMPTY_OBS)
     row = df[df["Patient ID"] == "p5"].iloc[0]
-    assert "diabetes" in row["Contributing Factors"].lower()
+    assert "Diabetes" in row["Contributing Factors"]
 
 
 def test_five_plus_encounters_adds_point():
@@ -107,3 +107,44 @@ def test_ckd_stage_codes_trigger_ckd_score():
     df = compute_risk_scores(pts, conds, _EMPTY_ENC, _EMPTY_OBS)
     row = df[df["Patient ID"] == "p8"].iloc[0]
     assert row["Score"] >= 2  # CKD = +2
+
+
+def test_bmi_over_35_adds_point():
+    pts = _pts({"Id": "p9", "AGE": 30.0, "GENDER": "F"})
+    conds = pd.DataFrame(columns=["PATIENT", "CODE", "STOP"])
+    enc = pd.DataFrame({"PATIENT": ["p9"], "START": [pd.Timestamp("2026-01-01")]})
+    obs = pd.DataFrame({
+        "PATIENT": ["p9"],
+        "CODE": ["39156-5"],
+        "DATE": [pd.Timestamp("2025-06-01")],
+        "VALUE": ["38.5"],
+    })
+    df = compute_risk_scores(pts, conds, enc, obs)
+    row = df[df["Patient ID"] == "p9"].iloc[0]
+    assert row["Score"] >= 1
+    assert "BMI" in row["Contributing Factors"]
+
+
+def test_contributing_factors_capitalised():
+    pts = _pts({"Id": "px", "AGE": 55.0, "GENDER": "M"})
+    conds = pd.DataFrame([_active_cond("px", 44054006)])  # diabetes
+    df = compute_risk_scores(pts, conds, _EMPTY_ENC, _EMPTY_OBS)
+    row = df[df["Patient ID"] == "px"].iloc[0]
+    # Should say "Diabetes" not "diabetes"
+    assert "Diabetes" in row["Contributing Factors"]
+
+
+def test_three_plus_bonus_with_copd_hf_plus_diabetes():
+    # COPD + HF + Diabetes = 3 unique chronic conditions
+    # COPD/HF gate (+2) + diabetes (+2) + 3+ bonus (+2) = 6 -> High
+    pts = _pts({"Id": "pm", "AGE": 30.0, "GENDER": "M"})
+    conds = pd.DataFrame([
+        _active_cond("pm", 13645005),   # COPD
+        _active_cond("pm", 84114007),   # Heart Failure
+        _active_cond("pm", 44054006),   # Diabetes
+    ])
+    df = compute_risk_scores(pts, conds, _EMPTY_ENC, _EMPTY_OBS)
+    row = df[df["Patient ID"] == "pm"].iloc[0]
+    # age 30 = 0, COPD/HF=+2, diabetes=+2, 3 chronic conditions=+2 = 6 -> High
+    assert row["Score"] == 6
+    assert row["Tier"] == "High"
