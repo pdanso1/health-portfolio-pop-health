@@ -27,12 +27,13 @@ with st.sidebar:
     cohort_label = st.radio("Cohort", ["Minnesota", "Massachusetts"], horizontal=True)
     cohort_key = "mn" if cohort_label == "Minnesota" else "ma"
 
-    raw = load_cohort(cohort_key)
-
     age_group = st.selectbox("Age Group", ["All", "18-34", "35-49", "50-64", "65+"])
     gender_label = st.selectbox("Gender", ["All", "Male", "Female"])
     gender_code = {"All": "All", "Male": "M", "Female": "F"}[gender_label]
 
+raw = load_cohort(cohort_key)
+
+with st.sidebar:
     zip3_opts = ["All"] + sorted(raw["patients"]["ZIP3"].dropna().unique().tolist())
     zip3 = st.selectbox("ZIP Prefix (first 3 digits)", zip3_opts)
 
@@ -54,6 +55,10 @@ st.caption(
 if n == 0:
     st.warning("No patients match the selected filters. Adjust the sidebar to continue.")
     st.stop()
+
+with st.spinner("Analysing population…"):
+    gaps = compute_care_gaps(patients, conditions, observations, encounters, procedures)
+    risk_df = compute_risk_scores(patients, conditions, encounters, observations)
 
 tab_prev, tab_gaps, tab_risk, tab_export = st.tabs(
     ["📊 Prevalence", "🔍 Care Gaps", "⚠️ Risk Stratification", "📥 Export"]
@@ -96,9 +101,6 @@ with tab_prev:
 # ── Tab 2: Care Gaps ──────────────────────────────────────────────────────────
 with tab_gaps:
     st.subheader("Care Gap Identification")
-    with st.spinner("Computing care gaps…"):
-        gaps = compute_care_gaps(patients, conditions, observations, encounters, procedures)
-
     summary = pd.DataFrame([{
         "Care Gap": g["name"],
         "Gap Rate (%)": g["gap_rate"],
@@ -128,6 +130,7 @@ with tab_gaps:
         margin=dict(t=20, b=60),
     )
     st.plotly_chart(fig, use_container_width=True)
+    st.dataframe(summary, use_container_width=True, hide_index=True)
 
     st.markdown("#### Drill-down by Gap")
     rag_icon = {"red": "🔴", "amber": "🟡", "green": "🟢", "n/a": "⚪"}
@@ -143,9 +146,6 @@ with tab_gaps:
 # ── Tab 3: Risk Stratification ────────────────────────────────────────────────
 with tab_risk:
     st.subheader("Patient Risk Stratification")
-    with st.spinner("Scoring patients…"):
-        risk_df = compute_risk_scores(patients, conditions, encounters, observations)
-
     tier_counts = risk_df["Tier"].value_counts().reindex(["High", "Medium", "Low"], fill_value=0)
 
     fig = go.Figure(go.Pie(
@@ -183,10 +183,8 @@ with tab_export:
     if st.button("Generate Report", type="primary"):
         with st.spinner("Building report…"):
             _prev = compute_prevalence(patients, conditions)
-            _gaps = compute_care_gaps(patients, conditions, observations, encounters, procedures)
-            _risk = compute_risk_scores(patients, conditions, encounters, observations)
             filter_desc = f"Age: {age_group}, Gender: {gender_label}, ZIP: {zip3}"
-            html = generate_report(cohort_label, filter_desc, patients, _prev, _gaps, _risk)
+            html = generate_report(cohort_label, filter_desc, patients, _prev, gaps, risk_df)
 
         st.download_button(
             label="⬇️ Download HTML Report",
