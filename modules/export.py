@@ -1,4 +1,5 @@
 from __future__ import annotations
+import html as _html
 import pandas as pd
 from datetime import date
 
@@ -11,6 +12,8 @@ def generate_report(
     care_gaps: dict,
     risk_df: pd.DataFrame,
 ) -> str:
+    cohort_safe = _html.escape(cohort_name)
+    filter_safe = _html.escape(filter_desc)
     today = date.today().isoformat()
     total = len(patients)
 
@@ -69,7 +72,7 @@ def generate_report(
 </head>
 <body>
   <h1>Population Health Summary Report</h1>
-  <p class="meta"><strong>Generated:</strong> {today} &nbsp;|&nbsp; <strong>Cohort:</strong> {cohort_name} &nbsp;|&nbsp; <strong>Filters:</strong> {filter_desc}</p>
+  <p class="meta"><strong>Generated:</strong> {today} &nbsp;|&nbsp; <strong>Cohort:</strong> {cohort_safe} &nbsp;|&nbsp; <strong>Filters:</strong> {filter_safe}</p>
 
   <h2>Population Snapshot</h2>
   <p>Total patients in filtered cohort: <strong>{total:,}</strong></p>
