@@ -40,6 +40,7 @@ def load_cohort(cohort: str) -> dict[str, pd.DataFrame]:
 
     procedures = pd.read_csv(path / "procedures.csv")
     procedures["START"] = pd.to_datetime(procedures["START"], utc=True).dt.tz_localize(None)
+    procedures["STOP"] = pd.to_datetime(procedures["STOP"], utc=True, errors="coerce").dt.tz_localize(None)
 
     patients["AGE"] = patients["BIRTHDATE"].apply(
         lambda b: (_TODAY - b).days / 365.25 if pd.notna(b) else None
