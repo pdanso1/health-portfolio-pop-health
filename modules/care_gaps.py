@@ -13,10 +13,13 @@ SNOMED_FOOT_EXAM = 410942007
 def _ref_date(encounters: pd.DataFrame) -> pd.Timestamp:
     if encounters.empty or "START" not in encounters.columns:
         return pd.Timestamp.now()
-    return encounters["START"].max()
+    m = encounters["START"].max()
+    return m if pd.notna(m) else pd.Timestamp.now()
 
 
 def _active_patient_ids(conditions: pd.DataFrame, snomed_code: int) -> set[str]:
+    if conditions.empty or "STOP" not in conditions.columns:
+        return set()
     return set(
         conditions[(conditions["CODE"] == snomed_code) & conditions["STOP"].isna()]["PATIENT"]
     )
@@ -68,7 +71,14 @@ def _build_gap(
     eligible_count = len(eligible)
     gap_rate = round(gap_count / eligible_count * 100, 1) if eligible_count > 0 else 0.0
 
-    rag = "green" if gap_rate < 15 else ("amber" if gap_rate < 30 else "red")
+    if eligible_count == 0:
+        rag = "n/a"
+    elif gap_rate < 15:
+        rag = "green"
+    elif gap_rate < 30:
+        rag = "amber"
+    else:
+        rag = "red"
 
     drill = with_gap[["Id", "AGE", "GENDER", "Last Care"]].rename(
         columns={"Id": "Patient ID", "AGE": "Age", "GENDER": "Gender"}

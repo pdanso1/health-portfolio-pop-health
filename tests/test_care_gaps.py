@@ -110,3 +110,30 @@ def test_gap_result_keys(three_adults, two_diabetics, encounters_all_wellness_re
         assert "eligible_count" in g
         assert "rag" in g
         assert "drill_down" in g
+
+
+def test_rag_amber_15_to_29_pct():
+    # 4 diabetics, 1 without HbA1c = 25% -> amber
+    pts = pd.DataFrame({"Id": ["a", "b", "c", "d"], "AGE": [60.0] * 4, "GENDER": ["M"] * 4})
+    conds = pd.DataFrame({"PATIENT": ["a", "b", "c", "d"], "CODE": [44054006] * 4, "STOP": [pd.NaT] * 4})
+    obs = pd.DataFrame({
+        "PATIENT": ["a", "b", "c"],
+        "CODE": ["4548-4", "4548-4", "4548-4"],
+        "DATE": [pd.Timestamp("2026-03-01")] * 3,
+    })
+    enc = pd.DataFrame({"PATIENT": ["a"], "START": [pd.Timestamp("2026-05-01")], "ENCOUNTERCLASS": ["wellness"], "DESCRIPTION": [""]})
+    procs = pd.DataFrame(columns=["PATIENT", "CODE", "START"])
+    gaps = compute_care_gaps(pts, conds, obs, enc, procs)
+    assert gaps["hba1c"]["rag"] == "amber"
+
+
+def test_rag_na_when_no_eligible():
+    # No diabetics in cohort -> hba1c and foot_exam have no eligible patients
+    pts = pd.DataFrame({"Id": ["p1"], "AGE": [60.0], "GENDER": ["M"]})
+    conds = pd.DataFrame(columns=["PATIENT", "CODE", "STOP"])
+    obs = pd.DataFrame(columns=["PATIENT", "CODE", "DATE"])
+    enc = pd.DataFrame({"PATIENT": ["p1"], "START": [pd.Timestamp("2026-05-01")], "ENCOUNTERCLASS": ["wellness"], "DESCRIPTION": [""]})
+    procs = pd.DataFrame(columns=["PATIENT", "CODE", "START"])
+    gaps = compute_care_gaps(pts, conds, obs, enc, procs)
+    assert gaps["hba1c"]["rag"] == "n/a"
+    assert gaps["hba1c"]["eligible_count"] == 0
