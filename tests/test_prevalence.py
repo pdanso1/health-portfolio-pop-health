@@ -60,7 +60,19 @@ def test_cdc_benchmark_diabetes(three_patients, two_diabetic_one_hypertensive):
 def test_no_benchmark_for_atrial_fib(three_patients, two_diabetic_one_hypertensive):
     df = compute_prevalence(three_patients, two_diabetic_one_hypertensive)
     row = df[df["Condition"] == "Atrial Fibrillation"].iloc[0]
-    assert pd.isna(row["CDC Benchmark (%)"])
+    assert row["CDC Benchmark (%)"] == CDC_BENCHMARKS["Atrial Fibrillation"]
+
+
+def test_ckd_matches_stage_codes(three_patients):
+    # SYNTHEA uses stage-specific codes — ensure at least one is matched
+    conds = pd.DataFrame({
+        "PATIENT": ["p1", "p2"],
+        "CODE": [431855005, 433144002],  # CKD stage 1 and stage 3
+        "STOP": [pd.NaT, pd.NaT],
+    })
+    df = compute_prevalence(three_patients, conds)
+    row = df[df["Condition"] == "Chronic Kidney Disease"].iloc[0]
+    assert row["Count"] == 2
 
 
 def test_zero_patients_returns_zero_pct():

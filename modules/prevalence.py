@@ -1,12 +1,12 @@
 from __future__ import annotations
 import pandas as pd
 
-SNOMED_CONDITIONS: dict[str, int] = {
+SNOMED_CONDITIONS: dict[str, int | list[int]] = {
     "Type 2 Diabetes":        44054006,
     "Hypertension":           59621000,
     "COPD":                   13645005,
     "Asthma":                195967001,
-    "Chronic Kidney Disease": 709044004,
+    "Chronic Kidney Disease": [431855005, 431856006, 433144002, 431857002, 46177005],
     "Coronary Heart Disease":  53741008,
     "Heart Failure":           84114007,
     "Obesity":               414916001,
@@ -15,12 +15,16 @@ SNOMED_CONDITIONS: dict[str, int] = {
 }
 
 CDC_BENCHMARKS: dict[str, float] = {
-    "Type 2 Diabetes":  11.3,
-    "Hypertension":     48.1,
-    "COPD":              6.2,
-    "Asthma":            7.7,
-    "Obesity":          41.9,
-    "Depression":        8.3,
+    "Type 2 Diabetes":        11.3,
+    "Hypertension":           48.1,
+    "COPD":                    6.2,
+    "Asthma":                  7.7,
+    "Obesity":                41.9,
+    "Depression":              8.3,
+    "Chronic Kidney Disease": 14.9,
+    "Coronary Heart Disease":  6.7,
+    "Heart Failure":           2.2,
+    "Atrial Fibrillation":     2.0,
 }
 
 
@@ -31,7 +35,8 @@ def compute_prevalence(patients: pd.DataFrame, conditions: pd.DataFrame) -> pd.D
 
     rows = []
     for name, code in SNOMED_CONDITIONS.items():
-        count = int(active[active["CODE"] == code]["PATIENT"].nunique())
+        codes = code if isinstance(code, list) else [code]
+        count = int(active[active["CODE"].isin(codes)]["PATIENT"].nunique())
         rows.append({
             "Condition": name,
             "Count": count,
