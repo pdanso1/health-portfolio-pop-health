@@ -61,7 +61,7 @@ def _build_gap(
     name: str,
 ) -> dict:
     eligible = patients[patients["Id"].isin(eligible_ids)][["Id", "AGE", "GENDER"]].copy()
-    eligible["_last"] = pd.to_datetime(eligible["Id"].map(last_care))
+    eligible["_last"] = pd.to_datetime(eligible["Id"].map(last_care.to_dict()))
     eligible["gap"] = eligible["_last"].isna() | (eligible["_last"] < ref_date - LOOKBACK)
     eligible["Last Care"] = eligible["_last"].apply(
         lambda d: d.date().isoformat() if pd.notna(d) else "Never"
