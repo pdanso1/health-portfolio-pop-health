@@ -48,7 +48,11 @@ def load_cohort(cohort: str) -> dict[str, pd.DataFrame]:
     patients["AGE_GROUP"] = patients["AGE"].apply(
         lambda a: _age_group(a) if pd.notna(a) else None
     )
-    patients["ZIP3"] = patients["ZIP"].astype(str).str[:3]
+    patients["ZIP3"] = (
+        patients["ZIP"].where(patients["ZIP"].notna())
+        .apply(lambda z: str(z)[:3] if pd.notna(z) else None)
+    )
+    patients = patients[patients["DEATHDATE"].isna()].copy()
 
     return {
         "patients": patients,
