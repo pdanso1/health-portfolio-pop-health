@@ -4,13 +4,13 @@ import pandas as pd
 SNOMED_CONDITIONS: dict[str, int | list[int]] = {
     "Type 2 Diabetes":        44054006,
     "Hypertension":           59621000,
-    "COPD":                   13645005,
+    "COPD":                  185086009,
     "Asthma":                195967001,
     "Chronic Kidney Disease": [431855005, 431856006, 433144002, 431857002, 46177005],
-    "Coronary Heart Disease":  53741008,
-    "Heart Failure":           84114007,
-    "Obesity":               414916001,
-    "Depression":              35489007,
+    "Coronary Heart Disease": 414545008,
+    "Heart Failure":          88805009,
+    "Obesity":                [162864005, 408512008],
+    "Depression":             [370143000, 36923009],
     "Atrial Fibrillation":     49436004,
 }
 

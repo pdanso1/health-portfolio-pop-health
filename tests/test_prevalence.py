@@ -64,7 +64,6 @@ def test_no_benchmark_for_atrial_fib(three_patients, two_diabetic_one_hypertensi
 
 
 def test_ckd_matches_stage_codes(three_patients):
-    # SYNTHEA uses stage-specific codes — ensure at least one is matched
     conds = pd.DataFrame({
         "PATIENT": ["p1", "p2"],
         "CODE": [431855005, 433144002],  # CKD stage 1 and stage 3
@@ -73,6 +72,63 @@ def test_ckd_matches_stage_codes(three_patients):
     df = compute_prevalence(three_patients, conds)
     row = df[df["Condition"] == "Chronic Kidney Disease"].iloc[0]
     assert row["Count"] == 2
+
+
+def test_depression_matches_either_code(three_patients):
+    # SYNTHEA uses 370143000 and 36923009 — both must count
+    conds = pd.DataFrame({
+        "PATIENT": ["p1", "p2"],
+        "CODE": [370143000, 36923009],
+        "STOP": [pd.NaT, pd.NaT],
+    })
+    df = compute_prevalence(three_patients, conds)
+    row = df[df["Condition"] == "Depression"].iloc[0]
+    assert row["Count"] == 2
+
+
+def test_obesity_matches_either_code(three_patients):
+    # SYNTHEA uses 162864005 (primary) and 408512008 — both must count
+    conds = pd.DataFrame({
+        "PATIENT": ["p1", "p2"],
+        "CODE": [162864005, 408512008],
+        "STOP": [pd.NaT, pd.NaT],
+    })
+    df = compute_prevalence(three_patients, conds)
+    row = df[df["Condition"] == "Obesity"].iloc[0]
+    assert row["Count"] == 2
+
+
+def test_copd_new_code(three_patients):
+    conds = pd.DataFrame({
+        "PATIENT": ["p1"],
+        "CODE": [185086009],
+        "STOP": [pd.NaT],
+    })
+    df = compute_prevalence(three_patients, conds)
+    row = df[df["Condition"] == "COPD"].iloc[0]
+    assert row["Count"] == 1
+
+
+def test_chd_new_code(three_patients):
+    conds = pd.DataFrame({
+        "PATIENT": ["p1"],
+        "CODE": [414545008],
+        "STOP": [pd.NaT],
+    })
+    df = compute_prevalence(three_patients, conds)
+    row = df[df["Condition"] == "Coronary Heart Disease"].iloc[0]
+    assert row["Count"] == 1
+
+
+def test_heart_failure_new_code(three_patients):
+    conds = pd.DataFrame({
+        "PATIENT": ["p1"],
+        "CODE": [88805009],
+        "STOP": [pd.NaT],
+    })
+    df = compute_prevalence(three_patients, conds)
+    row = df[df["Condition"] == "Heart Failure"].iloc[0]
+    assert row["Count"] == 1
 
 
 def test_zero_patients_returns_zero_pct():
