@@ -85,23 +85,35 @@ with tab_prev:
         cliponaxis=False,
     ))
     bench = prev_df.dropna(subset=["CDC Benchmark (%)"])
-    fig.add_trace(go.Scatter(
-        y=bench["Condition"],
-        x=bench["CDC Benchmark (%)"],
-        mode="markers+text",
-        name="CDC Benchmark",
-        marker=dict(symbol="diamond", size=11, color="#FF6B6B"),
-        text=bench["CDC Benchmark (%)"].apply(lambda v: f"CDC: {v:.1f}%"),
-        textposition="top center",
-        textfont=dict(size=10, color="#FF6B6B"),
-    ))
+    # CDC benchmarks shown as right-margin annotations only — no scatter markers
+    # in data space, which always risk landing on bar text labels
+    for _, row in bench.iterrows():
+        fig.add_annotation(
+            y=row["Condition"],
+            x=1.01,
+            xref="paper",
+            yref="y",
+            text=f"◆ {row['CDC Benchmark (%)']:.1f}%",
+            showarrow=False,
+            xanchor="left",
+            font=dict(size=10, color="#FF6B6B"),
+        )
+    # Column header for the CDC margin labels
+    fig.add_annotation(
+        x=1.01, y=1.06,
+        xref="paper", yref="paper",
+        text="<b>CDC nat'l</b>",
+        showarrow=False,
+        xanchor="left",
+        font=dict(size=10, color="#FF6B6B"),
+    )
     fig.update_layout(
         template=TEMPLATE,
         xaxis=dict(title="Prevalence (%)", range=x_range),
         yaxis=dict(autorange="reversed"),
         legend=dict(orientation="h", yanchor="bottom", y=1.02),
         height=580,
-        margin=dict(l=20, r=20, t=20, b=40),
+        margin=dict(l=20, r=110, t=20, b=40),
         bargap=0.35,
     )
     st.plotly_chart(fig, use_container_width=True)
