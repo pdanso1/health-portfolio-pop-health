@@ -69,6 +69,10 @@ with tab_prev:
     st.subheader("Chronic Condition Prevalence")
     prev_df = compute_prevalence(patients, conditions)
 
+    # Set x-axis range with 35% headroom so outside labels never get clipped
+    max_x = max(prev_df["Prevalence (%)"].max(), prev_df["CDC Benchmark (%)"].max())
+    x_range = [0, max_x * 1.35]
+
     fig = go.Figure()
     fig.add_trace(go.Bar(
         y=prev_df["Condition"],
@@ -78,6 +82,7 @@ with tab_prev:
         marker_color=BRAND,
         text=prev_df.apply(lambda r: f"{r['Prevalence (%)']:.1f}% (n={r['Count']})", axis=1),
         textposition="outside",
+        cliponaxis=False,
     ))
     bench = prev_df.dropna(subset=["CDC Benchmark (%)"])
     fig.add_trace(go.Scatter(
@@ -89,11 +94,11 @@ with tab_prev:
     ))
     fig.update_layout(
         template=TEMPLATE,
-        xaxis_title="Prevalence (%)",
+        xaxis=dict(title="Prevalence (%)", range=x_range),
         yaxis=dict(autorange="reversed"),
         legend=dict(orientation="h", yanchor="bottom", y=1.02),
         height=520,
-        margin=dict(l=20, r=80, t=20, b=40),
+        margin=dict(l=20, r=20, t=20, b=40),
     )
     st.plotly_chart(fig, use_container_width=True)
     st.dataframe(prev_df, use_container_width=True, hide_index=True)
