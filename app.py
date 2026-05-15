@@ -10,7 +10,7 @@ from modules.export import generate_report
 
 st.set_page_config(
     page_title="Population Health Dashboard",
-    page_icon="🏥",
+    page_icon="favicon.png",
     layout="wide",
     initial_sidebar_state="expanded",
 )
