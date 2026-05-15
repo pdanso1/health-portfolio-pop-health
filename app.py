@@ -100,7 +100,7 @@ with tab_prev:
         )
     # Column header for the CDC margin labels
     fig.add_annotation(
-        x=1.01, y=1.06,
+        x=1.01, y=1.02,
         xref="paper", yref="paper",
         text="<b>CDC nat'l</b>",
         showarrow=False,
@@ -113,7 +113,7 @@ with tab_prev:
         yaxis=dict(autorange="reversed"),
         legend=dict(orientation="h", yanchor="bottom", y=1.02),
         height=580,
-        margin=dict(l=20, r=110, t=20, b=40),
+        margin=dict(l=20, r=110, t=50, b=40),
         bargap=0.35,
     )
     st.plotly_chart(fig, use_container_width=True)
